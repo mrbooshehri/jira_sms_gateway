@@ -1,6 +1,7 @@
 import os, json
 from flask import Flask, request, jsonify
-from kavenegar import *
+from kavenegar import APIException, HTTPException
+from sms_gateway import SMSGatewayError, get_sms_gateway
 
 def read_file_and_store_contents(file_path):
     try:
@@ -77,23 +78,23 @@ def handle_webhook():
     #print("receptor list is: ",tmp_receptors)
     filtered_records = filter_records_by_receptors(records, tmp_receptors)
 
-   # Send SMS using Kavenegar API
+    # Send SMS using the configured gateway (Kavenegar or Faraz SMS)
     try:
-        api = KavenegarAPI(os.environ['KAVENEGAR_API_KEY'])
-        for record in filtered_records:
-            number = record['phone_number']
-            #message_1 = message + "\nGroup: {}".format(record['department'])
-            params = {
-                'receptor': number,
-                'message': message
-            }
-            response = api.sms_send(params)
-            print(f"SMS sent to {number}: {str(response)}")
+        gateway = get_sms_gateway()
+        phone_numbers = [record['phone_number'] for record in filtered_records]
+        attributes = {
+            "issue_key": issue_key,
+            "summary": issue_summary,
+            "status": issue_status,
+            "assignee": issue_assignee,
+            "reporter": issue_reporter,
+            "department": issue_department,
+            "message": message,
+        }
+        if phone_numbers:
+            gateway.send(message, phone_numbers, attributes=attributes)
         return jsonify({"message": "SMS sent successfully to all filtered receptors"}), 200
-    except APIException as e:
-        print(str(e))
-        return jsonify({"error": "Failed to send SMS", "details": str(e)}), 500
-    except HTTPException as e:
+    except (APIException, HTTPException, SMSGatewayError) as e:
         print(str(e))
         return jsonify({"error": "Failed to send SMS", "details": str(e)}), 500
     except FileNotFoundError:
