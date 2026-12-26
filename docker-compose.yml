@@ -5,7 +5,13 @@ services:
     ports:
       - "5000:5000"
     environment:
+      - SMS_GATEWAY=kavenegar
       - KAVENEGAR_API_KEY=
+      - FARAZSMS_API_KEY=
+      - FARAZSMS_LINE_NUMBER=
+      - FARAZSMS_PATTERN_CODE=
+      - FARAZSMS_NUMBER_FORMAT=english
+      - FARAZSMS_BASE_URL=https://api.farazsms.com
       - RECEPTOR_FILE_PATH=/app/receptors.txt
     volumes:
       - ./receptors.txt:/app/receptors.txt
